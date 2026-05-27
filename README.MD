@@ -13,9 +13,10 @@ ChatDeberSockets es una plataforma de mensajería en tiempo real que demuestra l
 - Gestión de sesiones con cookies
 - Lista actualizada de usuarios activos
 - Indicador de estado cuando otros usuarios están escribiendo
-- Interfaz responsiva con Tailwind CSS y DaisyUI
+- Interfaz responsiva con CSS independiente y modular
 - Servidor de desarrollo con nodemon
 - Manejo automático de conexiones y desconexiones
+- Arquitectura resiliente con tolerancia a fallos de red y validación estructural de datos
 
 ## Requisitos Previos
 
@@ -29,184 +30,159 @@ ChatDeberSockets es una plataforma de mensajería en tiempo real que demuestra l
 ```bash
 git clone <URL-del-repositorio>
 cd ChatDeberSockets
-```
 
-2. Instalar las dependencias:
+    Instalar las dependencias:
 
-```bash
+Bash
+
 npm install
-```
 
-## Configuración
+Configuración
 
 No se requiere configuración adicional. La aplicación utiliza configuración por defecto:
 
-- Puerto: 3000 (puede modificarse con la variable de entorno PORT)
-- Host: localhost
+    Puerto: 3000 (puede modificarse con la variable de entorno PORT)
+
+    Host: localhost
 
 Para cambiar el puerto:
+Bash
 
-```bash
 PORT=8080 npm start
-```
 
-## Estructura del Proyecto
+Estructura del Proyecto
 
-```
 ChatDeberSockets/
 ├── src/
-│   ├── index.js                 # Punto de entrada principal
-│   ├── realTimeServer.js        # Configuración de Socket.IO
+│   ├── index.js                 # Punto de entrada principal (Servidor configurado)
+│   ├── realTimeServer.js        # Configuración de Socket.IO con estado de recuperación
 │   ├── middleware/
-│   │   └── isLoggedIn.js        # Middleware de autenticación
+│   │   └── isLoggedIn.js        # Middleware de autenticación y limpieza de cookies
 │   ├── routes/
-│   │   └── index.js             # Definición de rutas
+│   │   └── index.js             # Definición de rutas con compatibilidad de OS
 │   ├── views/
-│   │   ├── index.html           # Página del chat (requiere login)
-│   │   └── register.html        # Página de registro
+│   │   ├── index.html           # Página del chat (HTML puro)
+│   │   └── register.html        # Página de registro (HTML puro)
 │   └── public/
 │       ├── css/
-│       │   ├── input.css        # Estilos base
-│       │   └── style.css        # Estilos compilados
-│       ├── js/
-│       │   ├── script.js        # Lógica del cliente
-│       │   └── register.js      # Lógica de registro
-│       └── img/                 # Recursos de imagen
+│       │   ├── register.css     # Estilos aislados de la página de acceso
+│       │   └── chat.css         # Estilos aislados de la sala de chat
+│       └── js/
+│           ├── script.js        # Lógica del cliente y manejo de desconexión
+│           └── register.js      # Lógica de registro con validación asíncrona
 ├── package.json
-├── tailwind.config.js           # Configuración de Tailwind CSS
-└── postcss.config.js            # Configuración de PostCSS
-```
+├── tailwind.config.js           
+└── postcss.config.js            
 
-## Uso
-
-### Iniciar la aplicación
+Uso
+Iniciar la aplicación
 
 Ejecutar en modo de desarrollo:
+Bash
 
-```bash
 npm start
-```
 
 La aplicación estará disponible en http://localhost:3000
 
 En el navegador:
-1. Ir a http://localhost:3000/register para crear una nueva cuenta
-2. Completar el formulario de registro
-3. Una vez registrado, acceder al chat
-4. El servidor mostrará mensajes de conexión en la consola
 
-### Funcionalidades de la Interfaz
+    Ir a http://localhost:3000/register para crear una nueva cuenta
 
-- Ver lista de usuarios conectados en tiempo real
-- Enviar mensajes que se entregan instantáneamente a todos los usuarios
-- Recibir notificación cuando otros usuarios están escribiendo
-- Desconexión automática al cerrar la ventana
-- Indicador visual de usuarios activos
+    Completar el formulario de registro
 
-## Tecnologías Utilizadas
+    Una vez registrado, acceder al chat
 
-- **Backend**: Node.js, Express.js
-- **Comunicación en tiempo real**: Socket.IO
-- **Frontend**: HTML5, CSS3, JavaScript Vanilla
-- **Estilos**: Tailwind CSS, DaisyUI
-- **Desarrollo**: Nodemon
-- **Gestión de sesiones**: Cookie-Parser
+    El servidor mostrará mensajes de conexión en la consola
 
-## Dependencias Principales
+Funcionalidades de la Interfaz
 
-```json
+    Ver lista de usuarios conectados en tiempo real
+
+    Enviar mensajes que se entregan instantáneamente a todos los usuarios
+
+    Recibir notificación cuando otros usuarios están escribiendo
+
+    Desconexión automática al cerrar la ventana
+
+    Indicador visual de usuarios activos
+
+    Banner de advertencia visual en caso de degradación o pérdida de conectividad con el nodo
+
+Tecnologías Utilizadas
+
+    Backend: Node.js, Express.js
+
+    Comunicación en tiempo real: Socket.IO
+
+    Frontend: HTML5, CSS3, JavaScript Vanilla
+
+    Desarrollo: Nodemon
+
+    Gestión de sesiones: Cookie-Parser
+
+Dependencias Principales
+JSON
+
 {
   "express": "^5.2.1",
   "socket.io": "^4.8.3",
   "cookie-parser": "^1.4.7",
-  "nodemon": "^3.1.14",
-  "tailwindcss": "^3.4.17",
-  "daisyui": "^5.5.19"
+  "nodemon": "^3.1.14"
 }
-```
 
-## Eventos Socket.IO
+Eventos Socket.IO
+Eventos del Cliente al Servidor
 
-### Eventos del Cliente al Servidor
+    user-connected: Notifica cuando un usuario se conecta (incluye username)
 
-- `user-connected`: Notifica cuando un usuario se conecta (incluye username)
-- `message`: Envía un mensaje de chat
-- `typing`: Notifica que el usuario está escribiendo
+    message: Envía un mensaje de chat
 
-### Eventos del Servidor al Cliente
+    typing: Notifica que el usuario está escribiendo
 
-- `update-users`: Emite la lista actualizada de usuarios activos
-- `message`: Recibe mensaje nuevo en el chat
+    typing-stopped: Notifica que el usuario detuvo la escritura
 
-## API de Rutas
+Eventos del Servidor al Cliente
 
-### GET /
+    update-users: Emite la lista actualizada de usuarios activos
+
+    message: Recibe mensaje nuevo en el chat
+
+    typing: Retransmite qué usuario se encuentra escribiendo
+
+    typing-stopped: Remueve el indicador de escritura activa
+
+API de Rutas
+GET /
+
 Página principal del chat. Requiere autenticación (middleware isLoggedIn).
-
 Respuesta: Archivo index.html
+GET /register
 
-### GET /register
 Página de registro de nuevos usuarios.
-
 Respuesta: Archivo register.html
+Registro de Cambios y Decisiones Arquitectónicas
 
-## Gestion de Usuarios
+Se realizó una refactorización profunda sobre el código base original para elevar los estándares de mantenibilidad, desacoplamiento y resiliencia transaccional de la aplicación dentro de un entorno distribuidos. A continuación se detallan las modificaciones ejecutadas y sus justificaciones técnicas:
+1. Desacoplamiento Frontend (Separación de Preocupaciones)
 
-El servidor mantiene un mapa de usuarios activos con la siguiente estructura:
+    Cambio: Se eliminaron por completo todos los estilos embebidos dentro de las etiquetas HTML y las declaraciones en línea de JavaScript. El diseño visual se aisló en archivos CSS independientes (register.css y chat.css).
 
-```
-{
-  socketId: {
-    name: "nombre_usuario",
-    active: true
-  }
-}
-```
+    Justificación: Cumple con el principio de responsabilidad única. El HTML define únicamente la estructura semántica, facilitando la auditoría del código, reduciendo la transferencia de datos innecesaria en la red y permitiendo la reutilización de hojas de estilo en caché por parte del navegador.
 
-Cuando un usuario se conecta, se agrega a la lista. Cuando se desconecta, se remueve automáticamente.
+2. Resiliencia de Red y Tolerancia a Fallos en WebSockets
 
-## Desarrollo
+    Cambio: Se introdujo la propiedad connectionStateRecovery en la inicialización del servidor de Socket.IO, junto con los temporizadores pingTimeout (60s) y pingInterval (25s). En el cliente (script.js), se implementaron escuchadores para los eventos nativos connect y disconnect.
 
-### Scripts Disponibles
+    Justificación: En redes propensas a la intermitencia, una pérdida temporal de enlace desconectaba al usuario permanentemente o duplicaba sus eventos. Con la recuperación de estado activa, el servidor retiene el búfer de mensajes y restablece la sesión automáticamente si el cliente se reconecta dentro del tiempo límite. Los escuchadores del cliente bloquean la interfaz de usuario (deshabilitando el botón de envío y mostrando un banner de advertencia) para impedir la ejecución de transacciones huérfanas mientras no haya conexión con el nodo central.
 
-- `npm start`: Inicia el servidor en modo desarrollo con nodemon
-- `npm test`: Placeholder para pruebas (no implementado)
+3. Blindaje y Sanitización en la Entrada de Datos
 
-### Modo de Desarrollo
+    Cambio: Se configuraron restricciones de longitud (substring(0, 25) para usuarios y substring(0, 500) para mensajes) tanto en el cliente de JavaScript como en el backend de Node.js. Adicionalmente, el middleware isLoggedIn fue modificado para aplicar trim() y verificar una longitud mínima estructural.
 
-El proyecto utiliza nodemon para reiniciar automáticamente el servidor cuando hay cambios en los archivos.
+    Justificación: Mitiga vectores de vulnerabilidad orientados al desbordamiento de memoria por inyección de cadenas masivas a través de sockets abiertos. La validación rigurosa en el middleware de autenticación previene el acceso al chat con identidades corruptas o compuestas exclusivamente por espacios en blanco.
 
-## Notas de Seguridad
+4. Idempotencia y Control de Flujo Asíncrono
 
-Esta es una aplicación de demostración educativa. Para uso en producción, se recomienda:
+    Cambio: En la interfaz de acceso (register.js), el botón de envío se deshabilita de manera inmediata (submitButton.disabled = true) una vez procesado el evento, reconfigurándose mediante un bloque try/catch asíncrono supeditado a una petición fetch.
 
-- Implementar validación de entrada en todos los campos
-- Usar HTTPS en lugar de HTTP
-- Implementar cifrado de contraseñas robustos
-- Agregar protección contra CSRF
-- Implementar rate limiting
-- Agregar autenticación segura con JWT o sesiones seguras
-- Sanitizar mensajes para prevenir inyección XSS
-
-## Posibles Mejoras
-
-- Agregar base de datos para persistencia de mensajes y usuarios
-- Implementar salas de chat privadas
-- Agregar autenticación robusta con hashing de contraseñas
-- Crear historial de mensajes
-- Agregar soporte para multimedia
-- Implementar notificaciones de escritura más detalladas
-- Agregar búsqueda de mensajes
-- Implementar reacciones a mensajes
-
-## Licencia
-
-ISC
-
-## Autor
-
-Jonathan Jaguaco
-
-## Soporte
-
-Para reportar problemas o sugerencias, contacta al autor del proyecto.
+    Justificación: Garantiza la idempotencia de la operación de registro. Si un usuario realiza múltiples clics rápidos debido a la latencia de la red.
